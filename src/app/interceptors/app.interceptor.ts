@@ -4,13 +4,15 @@ import {
   HttpRequest,
   HttpHandler,
   HttpEvent,
-  HttpErrorResponse
+  HttpErrorResponse,
+  HttpResponse
 } from '@angular/common/http';
-import { Observable, throwError, switchMap, catchError, finalize, tap } from 'rxjs';
+import { Observable, throwError, switchMap, catchError, finalize, tap, map } from 'rxjs';
 import { AuthService } from '@/app/services/auth.service'
 import { SpinnerService } from '@/app/services/spinner.service';
 import { Router } from '@angular/router';
-import { LOGIN_URL, REFRESH_TOKEN_URL, REGISTER_URL } from '@/app/constants/api/authUrl.constant';
+import { LOGIN_URL, REFRESH_TOKEN_URL, REGISTER_URL } from '@/app/constants/api/auth-url.constant';
+import { ApiResponse } from '@/app/interfaces/api-response.interface'
 
 @Injectable()
 export class AppInterceptor implements HttpInterceptor {
@@ -44,18 +46,35 @@ export class AppInterceptor implements HttpInterceptor {
 
     // Only add auth headers to protected endpoints
     if (!isPublicEndpoint) {
-      const token = this.authService.getToken();
-      if (token) {
+      const accessToken = this.authService.getAccessToken();
+      if (accessToken) {
         request = req.clone({
           setHeaders: {
-            Authorization: `Bearer ${token}`,
-            'X-App': 'AngularApp'
+            Authorization: `Bearer ${accessToken}`
           }
         });
       }
     }
 
     return next.handle(request).pipe(
+      map((event) => {
+        if (event instanceof HttpResponse) {
+          const body = event.body as ApiResponse<unknown>;
+
+          // Backend returned our standard format
+          if (body && 'status' in body && 'data' in body) {
+            if (body.status >= 400) {
+              throw new Error(body.message);
+            }
+
+            // Unwrap `data`
+            return event.clone({
+              body: body.data ?? null
+            });
+          }
+        }
+        return event;
+      }),
       catchError((error: HttpErrorResponse) => {
         // Only handle 401 for protected routes
         if (error.status === 401 && !isPublicEndpoint) {
@@ -90,8 +109,7 @@ export class AppInterceptor implements HttpInterceptor {
 
           const clonedReq = req.clone({
             setHeaders: {
-              Authorization: `Bearer ${newToken}`,
-              'X-App': 'AngularApp'
+              Authorization: `Bearer ${newToken}`
             }
           });
 

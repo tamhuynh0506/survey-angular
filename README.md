@@ -57,3 +57,24 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+
+
+
+## Learn features
+- Common Observable flow:
+    - this.http.post(...)
+        + Returns an Observable
+        + No HTTP call yet (lazy execution)
+
+    - .pipe(...)
+        + Adds RxJS operators to the observable
+        ![alt text](./learning_resources/common_operators_in_pipe().png)
+
+    - tap(...)
+        + Executes side effects
+        + Does NOT modify the response
+        + Runs when the HTTP call succeeds
+
+    - The observable is returned to the caller
+        + HTTP request only happens when someone subscribes

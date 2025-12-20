@@ -1,4 +1,4 @@
-import { BASE_URL } from '@/app/constants/api/baseUrl.constant';
+import { BASE_URL } from '@/app/constants/api/base-url.constant';
 
 const LOGIN_URL = BASE_URL + '/auth/login';
 const REGISTER_URL = BASE_URL + '/auth/register';

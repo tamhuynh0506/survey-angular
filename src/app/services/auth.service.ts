@@ -1,22 +1,31 @@
-import { Injectable } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { tap, Observable } from 'rxjs';
+import { tap, Observable, switchMap } from 'rxjs';
 
-import { LOGIN_URL, REFRESH_TOKEN_URL } from '@/app/constants/api/authUrl.constant'
+import { User } from '@/app/interfaces/user.interface';
+import { LOGIN_URL, REFRESH_TOKEN_URL } from '@/app/constants/api/auth-url.constant'
+import { ME_URL } from '@/app/constants/api/user-url.constant';
+import { LoginRequest ,LoginResponse, RefreshTokenResponse } from '@/app/interfaces/auth.interface';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
 
+  private _user = signal<User | null>(this.loadUser());
+  user = this._user.asReadonly();
+
+  isLoggedIn = computed(() => !!this._user());
+
   constructor(private http: HttpClient) { }
 
-  login(credentials: { email: string; password: string }): Observable<any> {
-    return this.http.post(LOGIN_URL, credentials).pipe(
-      tap((res: any) => {
-        localStorage.setItem('accessToken', res.data.accessToken);
-        localStorage.setItem('refreshToken', res.data.refreshToken || '');
-      })
+  login(credentials: LoginRequest): Observable<User | null> {
+    return this.http.post<LoginResponse>(LOGIN_URL, credentials).pipe(
+      tap((res: LoginResponse) => {
+        localStorage.setItem('accessToken', res.accessToken);
+        localStorage.setItem('refreshToken', res.refreshToken || '');
+      }),
+      switchMap(() => this.fetchCurrentUser())
     );
   }
 
@@ -25,7 +34,7 @@ export class AuthService {
     localStorage.removeItem('refreshToken');
   }
 
-  getToken(): string | null {
+  getAccessToken(): string | null {
     return localStorage.getItem('accessToken');
   }
 
@@ -37,17 +46,29 @@ export class AuthService {
     return localStorage.getItem('refreshToken');
   }
 
-  refreshToken(): Observable<any> {
+  refreshToken(): Observable<RefreshTokenResponse> {
     const refreshToken = this.getRefreshToken();
 
-    return this.http.post(REFRESH_TOKEN_URL, { refreshToken }).pipe(
-      tap((res: any) => {
-        localStorage.setItem('accessToken', res.data.newRefreshToken);
+    return this.http.post<RefreshTokenResponse>(REFRESH_TOKEN_URL, { refreshToken }).pipe(
+      tap((res: RefreshTokenResponse) => {
+        localStorage.setItem('accessToken', res.newRefreshToken);
       })
     );
   }
 
-  isLoggedIn(): boolean {
-    return !!this.getToken();
+  fetchCurrentUser() {
+    return this.http.get<User>(ME_URL).pipe(
+      tap(user => this.setUser(user))
+    );
+  }
+
+  setUser(user: User) {
+    this._user.set(user);
+    localStorage.setItem('user', JSON.stringify(user));
+  }
+
+  private loadUser(): User | null {
+    const raw = localStorage.getItem('user');
+    return raw ? JSON.parse(raw) : null;
   }
 }
