@@ -1,14 +1,21 @@
 import { Routes } from '@angular/router';
-import { Login } from './pages/login/login';
-import { Dashboard } from './pages/dashboard/dashboard';
+import { GuestGuard } from '@/app/guards/guest.guard';
+import { AuthGuard } from '@/app/guards/auth.guard';
 
 export const routes: Routes = [
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
+
   {
     path: 'login',
-    component: Login
+    loadComponent: () =>
+      import('@/app/pages/login/login').then(m => m.Login),
+    canActivate: [GuestGuard]
   },
+
   {
     path: 'dashboard',
-    component: Dashboard
+    loadComponent: () =>
+      import('./pages/dashboard/dashboard').then(m => m.Dashboard),
+    canActivate: [AuthGuard]
   }
 ];

@@ -32,6 +32,7 @@ export class AuthService {
   logout() {
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
+    this.setUser(null)
   }
 
   getAccessToken(): string | null {
@@ -48,6 +49,11 @@ export class AuthService {
 
   refreshToken(): Observable<RefreshTokenResponse> {
     const refreshToken = this.getRefreshToken();
+    if (!refreshToken) {
+      return new Observable(observer => {
+        observer.complete();
+      });
+    }
 
     return this.http.post<RefreshTokenResponse>(REFRESH_TOKEN_URL, { refreshToken }).pipe(
       tap((res: RefreshTokenResponse) => {
@@ -62,7 +68,7 @@ export class AuthService {
     );
   }
 
-  setUser(user: User) {
+  setUser(user: User | null) {
     this._user.set(user);
     localStorage.setItem('user', JSON.stringify(user));
   }

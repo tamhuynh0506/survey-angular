@@ -36,6 +36,8 @@ export class Login {
           this.router.navigate(['/dashboard']);
         },
         error: (err) => {
+          console.log("AAAAAAAAAAAA", err);
+          
           this.errorMessage =
             err?.error?.message || 'Invalid email or password';
         }
